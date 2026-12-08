@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>CloudPulse</title>
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="#245747"/>
+  <path d="M44 20a17 17 0 1 0 0 24" fill="none" stroke="#f4f5ec" stroke-width="5" stroke-linecap="round"/>
+  <path d="M29 32h8l4-6 4 12 4-6h5" fill="none" stroke="#f0c49f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.aws-sam/
+.env
+dist/
+node_modules/
+.venv/

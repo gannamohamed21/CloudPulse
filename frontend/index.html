@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151918" media="(prefers-color-scheme: dark)">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>CloudPulse | Cloud Monitoring</title>
+  <link rel="icon" href="cloudpulse.svg" type="image/svg+xml">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <aside class="sidebar">
+    <div class="brand"><img class="brand-mark" src="cloudpulse.svg" alt="" width="36" height="36"><span>CloudPulse</span></div>
+    <nav aria-label="CloudPulse">
+      <button class="nav-item active" data-view="dashboard"><span aria-hidden="true">▦</span> Overview</button>
+      <button class="nav-item" data-view="websites"><span aria-hidden="true">◎</span> Websites</button>
+      <button class="nav-item" data-view="incidents"><span aria-hidden="true">◷</span> Incidents</button>
+      <button class="nav-item" data-view="status"><span aria-hidden="true">◉</span> Status page</button>
+    </nav>
+  </aside>
+
+  <main id="main-content" tabindex="-1">
+    <header class="topbar">
+      <div class="page-heading">
+        <h1 id="page-title">Dashboard</h1>
+        <button class="primary-button" id="add-site-btn" type="button" hidden>+ Add Website</button>
+        <span id="data-mode" class="demo-label" hidden></span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Toggle theme"><span class="theme-icon" aria-hidden="true">☀</span></button>
+        <button class="icon-button" id="refresh-btn" aria-label="Refresh data" title="Refresh data">↻</button>
+        <button id="login-btn" class="icon-button account-toggle" type="button" aria-label="Sign in" title="Sign in"><span class="profile-icon" aria-hidden="true"></span></button>
+      </div>
+    </header>
+
+    <div id="alert-banner" class="alert-banner hidden" role="alert"></div>
+    <p id="data-freshness" class="freshness muted" role="status" hidden></p>
+    <div id="loading" class="loading hidden" role="status"><span aria-hidden="true"></span> Getting the latest checks…</div>
+    <div id="view-message" class="panel view-message hidden" role="status"></div>
+
+    <section id="dashboard-view" class="view hidden">
+      <div class="metrics-grid">
+        <article class="metric-card"><div class="metric-icon blue">◎</div><div><span>Configured websites</span><strong id="metric-total">—</strong></div></article>
+        <article class="metric-card"><div class="metric-icon green">✓</div><div><span>Last recorded up</span><strong id="metric-up">—</strong></div></article>
+        <article class="metric-card"><div class="metric-icon red">!</div><div><span>Last recorded down</span><strong id="metric-down">—</strong></div></article>
+        <article class="metric-card"><div class="metric-icon purple">↗</div><div><span>Avg. response</span><strong id="metric-response">—</strong></div></article>
+      </div>
+      <div class="chart-grid">
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><p class="eyebrow">PERFORMANCE</p><h2>Response time</h2></div><span class="muted" id="chart-mode"></span></div>
+          <canvas id="response-chart" height="210" role="img" aria-label="Response times for the most recent checks"></canvas>
+          <p id="chart-empty" class="muted" hidden>Response times will appear here after the first completed check.</p>
+        </article>
+        <article class="panel uptime-panel">
+          <div class="panel-heading"><div><p class="eyebrow">AVAILABILITY</p><h2>Overall uptime</h2></div></div>
+          <div class="uptime-ring"><div><strong id="metric-uptime">—</strong><span>uptime</span></div></div>
+          <p id="uptime-caption" class="muted">Across all monitored websites</p>
+        </article>
+      </div>
+      <article class="panel table-panel">
+        <div class="panel-heading"><div><p class="eyebrow">CURRENT STATE</p><h2>Monitored websites</h2></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Website</th><th>Status</th><th>Response</th><th>Uptime</th><th>Last check</th><th></th></tr></thead><tbody id="website-table"></tbody></table></div>
+      </article>
+      <article class="panel table-panel">
+        <div class="panel-heading"><div><p class="eyebrow">ACTIVITY</p><h2>Recent incidents</h2></div></div>
+        <div id="incident-list" class="incident-list"></div>
+      </article>
+    </section>
+
+    <section id="websites-view" class="view hidden">
+      <p id="check-availability" class="muted" hidden>Check Now is unavailable on this backend. Automatic monitoring continues.</p>
+      <article class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">CONFIGURATION</p><h2>All websites</h2></div></div><div class="table-wrap"><table><thead><tr><th>Website</th><th>URL</th><th>Status</th><th>Enabled</th><th>Actions</th></tr></thead><tbody id="manage-table"></tbody></table></div></article>
+    </section>
+
+    <section id="details-view" class="view hidden" aria-label="Website details">
+      <p class="detail-nav"><a href="#websites">← Websites</a> <span id="detail-url" class="muted"></span></p>
+      <div id="detail-summary" class="panel detail-summary"></div>
+      <div class="chart-grid">
+        <article class="panel chart-panel">
+          <h2>Response-time history</h2>
+          <canvas id="detail-chart" height="210" role="img" aria-label="Response times for this website"></canvas>
+          <p id="detail-chart-empty" class="muted" hidden>No response times have been recorded.</p>
+        </article>
+        <article class="panel availability-panel">
+          <h2>Availability timeline</h2>
+          <p class="muted">One block per recorded check, oldest to newest.</p>
+          <ol id="detail-timeline" class="check-timeline" aria-label="Recent check results"></ol>
+          <p id="timeline-empty" class="muted" hidden>No checks have been recorded.</p>
+        </article>
+      </div>
+      <article class="panel table-panel">
+        <div class="panel-heading"><h2>Recent checks</h2><button id="export-checks" class="secondary-button" type="button" disabled>Export CSV</button></div>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Checked at</th><th scope="col">Result</th><th scope="col">HTTP status</th><th scope="col">Response time</th></tr></thead><tbody id="detail-checks"></tbody></table></div>
+      </article>
+      <article class="panel table-panel"><h2>Recent incidents</h2><div id="detail-incidents" class="incident-list"></div></article>
+    </section>
+
+    <section id="incidents-view" class="view hidden">
+      <article class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">HISTORY</p><h2>Incident history</h2></div></div><div id="full-incident-list" class="incident-list"></div></article>
+    </section>
+
+    <section id="account-view" class="view account-view hidden" aria-label="Your account">
+      <a class="back-link" href="#dashboard">← Overview</a>
+      <div class="panel profile-header">
+        <span id="profile-avatar" class="profile-avatar" aria-hidden="true">—</span>
+        <div class="profile-heading">
+          <h2 id="profile-title">Your profile</h2>
+          <p id="profile-email-summary" class="muted"></p>
+        </div>
+        <button id="sign-out-btn" class="secondary-button" type="button">Sign out</button>
+      </div>
+      <div class="account-grid">
+        <section class="panel account-card" aria-labelledby="account-settings-title">
+          <h2 id="account-settings-title">Account settings</h2>
+          <dl class="account-fields">
+            <div><dt>Display name</dt><dd id="profile-name">—</dd></div>
+            <div><dt>Username</dt><dd id="profile-username">—</dd><dd id="profile-username-note" class="muted" hidden>Cognito identifier assigned by the user pool.</dd></div>
+            <div><dt>Email address</dt><dd id="profile-email">—</dd></div>
+          </dl>
+        </section>
+        <section class="panel account-card" aria-labelledby="account-security-title">
+          <h2 id="account-security-title">Security</h2>
+          <p class="muted">Use your current password to set a new one.</p>
+          <details id="password-settings" class="password-settings">
+            <summary>Change password</summary>
+            <form id="account-password-form">
+              <label>Current password<input id="account-current-password" type="password" autocomplete="current-password" required></label>
+              <label>New password<input id="account-new-password" type="password" autocomplete="new-password" required minlength="12" aria-describedby="account-password-hint"></label>
+              <p id="account-password-hint" class="form-note">Use at least 12 characters, with uppercase and lowercase letters, a number, and a symbol.</p>
+              <label>Confirm new password<input id="account-confirm-password" type="password" autocomplete="new-password" required minlength="12"></label>
+              <p id="account-password-error" class="site-error" role="alert"></p>
+              <button id="account-password-submit" class="primary-button" type="submit">Save password</button>
+            </form>
+          </details>
+          <p id="account-password-status" class="account-status" role="status"></p>
+        </section>
+      </div>
+    </section>
+
+    <section id="status-view" class="view hidden">
+      <article class="status-hero"><span class="live-dot"></span><div><p>Public status</p><h2 id="public-summary"></h2></div></article>
+      <div id="public-sites" class="public-sites"></div>
+      <article class="panel table-panel"><div class="panel-heading"><h2>Recent incidents</h2></div><div id="public-incidents" class="incident-list"></div></article>
+    </section>
+
+    <section id="auth-view" class="view auth-layout hidden" aria-labelledby="auth-title">
+      <div class="auth-intro">
+        <img class="brand-mark" src="cloudpulse.svg" alt="" width="36" height="36">
+        <h2>CloudPulse</h2>
+        <p>Sign in to manage website checks, investigate incidents, and see response times.</p>
+        <a href="#status">View public status <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="panel auth-panel">
+        <h2 id="auth-title">Sign in</h2>
+        <p id="auth-description" class="muted"></p>
+        <form id="auth-form">
+          <fieldset id="auth-sign-in">
+            <label>Email address<input id="auth-email" type="email" autocomplete="username" required></label>
+            <label>Password<input id="auth-password" type="password" autocomplete="current-password" required></label>
+          </fieldset>
+          <fieldset id="auth-forgot" hidden disabled>
+            <label>Email address<input id="reset-email" type="email" autocomplete="username" required></label>
+          </fieldset>
+          <fieldset id="auth-code" hidden disabled>
+            <label>Verification code<input id="reset-code" inputmode="numeric" autocomplete="one-time-code" required></label>
+          </fieldset>
+          <fieldset id="auth-new-password" hidden disabled>
+            <div id="auth-attributes"></div>
+            <label>New password<input id="new-password" type="password" autocomplete="new-password" minlength="12" required aria-describedby="password-hint"></label>
+            <p class="form-note" id="password-hint">Use at least 12 characters, including uppercase and lowercase letters, a number, and a symbol.</p>
+            <label>Confirm password<input id="confirm-password" type="password" autocomplete="new-password" required></label>
+          </fieldset>
+          <p id="auth-error" class="site-error" role="alert"></p>
+          <button id="auth-submit" type="submit" class="primary-button">Sign in</button>
+        </form>
+        <a id="auth-link" href="#forgot-password">Forgot password?</a>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="site-modal" aria-labelledby="site-modal-title">
+    <form id="site-form" method="dialog">
+      <div class="modal-heading"><h2 id="site-modal-title">Add website</h2><button type="button" class="icon-button" id="close-modal" aria-label="Close dialog">×</button></div>
+      <label>Website name<input id="site-name" required maxlength="100" placeholder="Example website"></label>
+      <label>Website URL<input id="site-url" required type="url" maxlength="2048" placeholder="https://example.com"></label>
+      <p class="form-note">Only public HTTP and HTTPS addresses are accepted. Internal and private addresses are blocked.</p>
+      <p id="site-error" class="site-error" role="alert"></p>
+      <div class="modal-actions"><button type="button" class="secondary-button" id="cancel-modal">Cancel</button><button type="submit" class="primary-button">Add monitor</button></div>
+    </form>
+  </dialog>
+  <script src="config.js"></script>
+  <script src="amazon-cognito-identity.min.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
